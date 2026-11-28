@@ -260,9 +260,9 @@ class Version(_BaseVersion):
 
         Numeric components are returned as strings, keeping the spelling
         given to the constructor (leading zeroes included); prerelease and
-        build are the identifiers joined by ``.`` (``''`` when absent,
-        ``None`` when not given in a partial version); ``flags`` is a dict
-        of string-or-``None`` values:
+        build are the identifiers joined by ``.``. Absent components
+        (partial versions) return ``''``; ``flags`` is a dict of
+        string-or-``None`` values:
 
         ``Version('v01.2.3.04-dbg!ch=beta').to_dict()`` returns
         ``{'major': '01', 'minor': '2', 'patch': '3', 'patches': ('04',),
@@ -273,15 +273,17 @@ class Version(_BaseVersion):
         from their int values (``'1'``, ``'2'``, ...).
         """
         if self._raw_parts is not None:
-            major, minor, patch = self._raw_parts[0], self._raw_parts[1], self._raw_parts[2]
+            major = self._raw_parts[0]
+            minor = '' if self._raw_parts[1] is None else self._raw_parts[1]
+            patch = '' if self._raw_parts[2] is None else self._raw_parts[2]
             patches = tuple(part for part in self._raw_parts[3:] if part is not None)
         else:
             major = str(self.major)
-            minor = None if self.minor is None else str(self.minor)
-            patch = None if self.patch is None else str(self.patch)
+            minor = '' if self.minor is None else str(self.minor)
+            patch = '' if self.patch is None else str(self.patch)
             patches = tuple(str(p) for p in self.patches)
-        prerelease = None if self.prerelease is None else '.'.join(self.prerelease)
-        build = None if self.build is None else '.'.join(self.build)
+        prerelease = '' if self.prerelease is None else '.'.join(self.prerelease)
+        build = '' if self.build is None else '.'.join(self.build)
         return {
             'major': major,
             'minor': minor,

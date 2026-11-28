@@ -119,12 +119,16 @@ class ParsingTestCase(unittest.TestCase):
         v = Version('1.2.3-rc.1+b.2')
         self.assertEqual(v.to_dict()['prerelease'], 'rc.1')
         self.assertEqual(v.to_dict()['build'], 'b.2')
-        # partial versions without prerelease/build keep None
+        # partial versions without prerelease/build return ''
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             v = Version('1.2', partial=True)
-        self.assertIsNone(v.to_dict()['prerelease'])
-        self.assertIsNone(v.to_dict()['build'])
+        self.assertEqual(v.to_dict()['prerelease'], '')
+        self.assertEqual(v.to_dict()['build'], '')
+        # missing components of incomplete versions also return ''
+        v = Version('1')
+        self.assertEqual(v.to_dict()['minor'], '')
+        self.assertEqual(v.to_dict()['patch'], '')
         # string kwargs keep their spelling too
         v = Version(major='08', minor='322', patch='05', patches=('04',))
         self.assertEqual(v.to_dict()['major'], '08')
