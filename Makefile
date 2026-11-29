@@ -1,6 +1,6 @@
 # Build, package and deploy the app.
 
-VERSION       ?= 0.1.2
+VERSION       ?= 0.1.3
 SESSION_IMAGE ?= semverex-session
 DEEPSEEK      ?= deepseek
 
