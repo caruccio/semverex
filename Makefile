@@ -32,7 +32,7 @@ bump: gitleaks ## Bump VERSION (Makefile), the Python package version (pyproject
 	git commit -m "Bump version $$NEXT_VERSION" Makefile pyproject.toml
 	git tag $$NEXT_VERSION
 
-release:
+release: ## Push relase tag
 	git push origin main
 	git push --tags
 
