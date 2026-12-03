@@ -10,8 +10,8 @@ dist/
 *.egg
 *.whl
 
-# Vendored upstream dependency for the pip-less sandbox
-# (regenerate: pip download semantic_version && unzip -o semantic_version-*.whl -d .deps/)
+# Vendored upstream dependency for the pip-less sandbox (removed: semverex
+# is now standalone, with no runtime dependencies)
 .deps/
 
 # Virtual environments

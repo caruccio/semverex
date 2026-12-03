@@ -7,8 +7,8 @@
 # new DeepSeek Coder session that continues the development.
 #
 # Tools included (only what the semverex project needs): python3 + pip (the
-# project is a pure-Python library; pip installs the semantic_version
-# dependency and runs the tests), git, bash, curl, the DeepSeek Code CLI
+# project is a pure-Python library with no runtime dependencies; pip installs
+# it and runs the tests), git, bash, curl, the DeepSeek Code CLI
 # (@qingj/deepseekcode, exposed as `deepseek`) and ripgrep (the Grep tool of
 # the CLI resolves its binary at a fixed path inside the CLI's installation
 # directory). Everything ships inside the image — the session has no

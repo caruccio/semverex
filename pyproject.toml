@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "semverex"
 version = "0.1.4"
-description = "Extended Semantic Versioning: a drop-in extension of python-semanticversion with extra patch components (patch1, patch2, ...)"
+description = "Lenient semantic versioning: any version string, components as strings, npm-style matching (standalone, no dependencies)"
 readme = "README.md"
 license = { text = "BSD-2-Clause" }
 requires-python = ">=3.8"
@@ -19,12 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Software Development :: Version Control",
 ]
-dependencies = [
-    "semantic_version>=2.10,<3",
-]
-
-[project.urls]
-Homepage = "https://github.com/rbarrois/python-semanticversion"
+dependencies = []
 
 [tool.setuptools]
 packages = ["semverex"]
