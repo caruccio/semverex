@@ -119,6 +119,34 @@ class ParsingTestCase(unittest.TestCase):
         })
         # 'version' is the full string, as rendered by str(v)
         self.assertEqual(v.to_dict()['version'], str(v))
+
+    def test_to_dict_int(self):
+        v = Version('v01.2.3.04-dbg!ch=beta')
+        self.assertEqual(v.to_dict_int(), {
+            'version': 'v01.2.3.04-dbg!ch=beta',
+            'major': 1, 'minor': 2, 'patch': 3,
+            'patches': (4,), 'patches_str': '04',
+            'prerelease': 'dbg', 'build': '',
+            'flags': {'ch': 'beta'}, 'flags_str': ['ch=beta'],
+            'prefix': 'v',
+        })
+        self.assertIsInstance(v.to_dict_int()['major'], int)
+
+        v = Version(major=1, minor=2, patch=3)
+        self.assertEqual(v.to_dict_int(), {
+            'version': '1.2.3',
+            'major': 1, 'minor': 2, 'patch': 3,
+            'patches': (), 'patches_str': '',
+            'prerelease': '', 'build': '',
+            'flags': {}, 'flags_str': [],
+            'prefix': '',
+        })
+
+        # absent components are None in the int form
+        v = Version('1')
+        self.assertIsNone(v.to_dict_int()['minor'])
+        self.assertIsNone(v.to_dict_int()['patch'])
+        self.assertEqual(v.to_dict_int()['patches'], ())
         # multi-identifier prerelease/build are joined by '.'
         v = Version('1.2.3-rc.1+b.2')
         self.assertEqual(v.to_dict()['prerelease'], 'rc.1')

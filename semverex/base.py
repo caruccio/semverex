@@ -300,6 +300,20 @@ class Version(_BaseVersion):
             'prefix': self._prefix,
         }
 
+    def to_dict_int(self):
+        """Like :meth:`to_dict`, but the numeric components are ints.
+
+        ``major``, ``minor``, ``patch`` and the ``patches`` tuple hold
+        integers; absent components (partial versions) are ``None``.
+        All other values are the same strings as in :meth:`to_dict`.
+        """
+        result = self.to_dict()
+        result['major'] = self.major
+        result['minor'] = self.minor
+        result['patch'] = self.patch
+        result['patches'] = self.patches
+        return result
+
     @staticmethod
     def _split_flags(version_string):
         """Extract the flags from an already-validated version string.

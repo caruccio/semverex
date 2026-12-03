@@ -70,6 +70,7 @@ v.patches                   # (4,)
 v.patches_str               # '4'              (extra components joined by '.')
 v.prerelease                # ('dbg', '1')
 v.to_dict()                 # all components as a dict
+v.to_dict_int()             # same, with numeric components as ints
 str(v)                      # '1.2.3.4-dbg.1'
 
 semverex.Version('1.2.3') < semverex.Version('1.2.3.4')   # True
