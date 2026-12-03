@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "semverex"
-version = "0.2.0"
+version = "0.2.1"
 description = "Lenient semantic versioning: any version string, components as strings, npm-style matching (standalone, no dependencies)"
 readme = "README.md"
 license = { text = "BSD-2-Clause" }
