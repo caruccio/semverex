@@ -17,7 +17,7 @@ _INT_RE = re.compile(r'^[0-9]+$')
 _LETTER_SUFFIX_RE = re.compile(r'^([0-9]+)([a-zA-Z][0-9a-zA-Z]*)$')
 _FLAGS_RE = re.compile(r'(?:![a-zA-Z0-9._-]+(?:=[^!]*)?)+$')
 _PREFIX_RE = re.compile(r'^[^0-9]*')
-_SPLIT_RE = re.compile(r'[.+-]+')
+_SEGMENT_RE = re.compile(r'[^.+-]+')
 
 
 def _split_flags(version_string):
@@ -79,9 +79,9 @@ class Version(object):
 
         core = []
         extra = []
-        for segment in _SPLIT_RE.split(rest):
-            if not segment:
-                continue
+        core_end = 0  # offset in `rest` where the numeric core ends
+        for match in _SEGMENT_RE.finditer(rest):
+            segment = match.group(0)
             first, _, underscore_suffix = segment.partition('_')
             if len(core) < 3:
                 core_part = None
@@ -95,6 +95,7 @@ class Version(object):
                         extra.append(attached.group(2))
                 if core_part is not None:
                     core.append(core_part)
+                    core_end = match.start() + len(core_part)
                     if underscore_suffix:
                         # Words prefixed and separated with '_' after a
                         # numeric component are extra (kept as one item).
@@ -106,6 +107,9 @@ class Version(object):
         self.minor = core[1] if len(core) > 1 else ''
         self.patch = core[2] if len(core) > 2 else ''
         self.extra = extra
+        # The verbatim fragment of the original string after the numeric
+        # core (separators included), without prefix and flags.
+        self._extra_fragment = rest[core_end:]
 
     # ------------------------------------------------------------------
     # Flags
@@ -175,6 +179,16 @@ class Version(object):
         result['minor'] = int(self.minor) if self.minor else 0
         result['patch'] = int(self.patch) if self.patch else 0
         return result
+
+    def to_extra_str(self):
+        """The original fragment of the version after the numeric core.
+
+        It is the verbatim substring that produced ``extra`` (separators
+        included), without prefix and flags:
+        ``Version('1.2.3rc1-pre0+build2').to_extra_str()`` returns
+        ``'rc1-pre0+build2'``; it is ``''`` when there are no extras.
+        """
+        return self._extra_fragment
 
     @classmethod
     def coerce(cls, version_string, partial=False):

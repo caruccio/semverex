@@ -38,6 +38,9 @@ version parsing and npm-style matching. Any version string is accepted.
 - **`to_dict()`** returns string values; **`to_dict_int()`** returns ints
   for major/minor/patch (`0` when absent). **`coerce()`** is just a
   constructor wrapper (accepts any string, returns a new `Version`).
+  **`to_extra_str()`** returns the verbatim extras fragment after the
+  numeric core, without prefix/flags (`'1.2.3rc1-pre0+build2'` ->
+  `'rc1-pre0+build2'`).
 - **`NpmSpec`** (copied/adapted from semver's NpmSpec): `^`, `~`, `=`, `<`,
   `<=`, `>`, `>=`, `x`/`X`/`*`, hyphen ranges, `||`. `match()` considers
   **only major, minor and patch** (extra/prefix/flags ignored).

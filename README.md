@@ -47,7 +47,10 @@ semverex.validate('anything at all')        # True
   ignored by comparisons, ordering and hashing.
 - `str(v)` returns the original string, verbatim.
 - `to_dict()` returns all components as strings; `to_dict_int()` returns
-  `major`/`minor`/`patch` as ints (`0` when absent).
+  `major`/`minor`/`patch` as ints (`0` when absent); `to_extra_str()`
+  returns the original extras fragment after the numeric core, verbatim
+  (`Version('1.2.3rc1-pre0+build2').to_extra_str()` ->
+  `'rc1-pre0+build2'`).
 - `Version.coerce(s)` is a wrapper around the constructor (accepts any
   string, returns a new `Version`).
 - Ordering compares the numeric core `(major, minor, patch)` (missing

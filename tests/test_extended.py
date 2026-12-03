@@ -205,6 +205,19 @@ class AccessorsTestCase(unittest.TestCase):
         d['flags']['x'] = 99
         self.assertEqual(v.flags, {'x': '1'})
 
+    def test_to_extra_str(self):
+        self.assertEqual(
+            Version('1.2.3rc1-pre0+build2').to_extra_str(),
+            'rc1-pre0+build2')
+        self.assertEqual(Version('1.2.3').to_extra_str(), '')
+        self.assertEqual(Version('1.2.3-rc1+build').to_extra_str(), '-rc1+build')
+        self.assertEqual(Version('1.2.3.4.5-dbg.1').to_extra_str(), '.4.5-dbg.1')
+        self.assertEqual(Version('v3.2.0_plus_git').to_extra_str(), '_plus_git')
+        self.assertEqual(Version('v4.1rc24').to_extra_str(), 'rc24')
+        self.assertEqual(Version('pre1.2.3rc1').to_extra_str(), 'rc1')
+        # flags are not part of the extra fragment
+        self.assertEqual(Version('1.2.3rc1!x=1').to_extra_str(), 'rc1')
+
 
 class OrderingTestCase(unittest.TestCase):
     def test_basic_order(self):
