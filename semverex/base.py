@@ -262,10 +262,12 @@ class Version(_BaseVersion):
         given to the constructor (leading zeroes included); prerelease and
         build are the identifiers joined by ``.``. Absent components
         (partial versions) return ``''``; ``flags`` is a dict of
-        string-or-``None`` values:
+        string-or-``None`` values. ``version`` is the full version string,
+        exactly as ``str(v)`` renders it:
 
         ``Version('v01.2.3.04-dbg!ch=beta').to_dict()`` returns
-        ``{'major': '01', 'minor': '2', 'patch': '3', 'patches': ('04',),
+        ``{'version': 'v01.2.3.04-dbg!ch=beta', 'major': '01',
+        'minor': '2', 'patch': '3', 'patches': ('04',),
         'patches_str': '04', 'prerelease': 'dbg', 'build': '',
         'flags': {'ch': 'beta'}, 'flags_str': ['ch=beta'], 'prefix': 'v'}``.
 
@@ -285,6 +287,7 @@ class Version(_BaseVersion):
         prerelease = '' if self.prerelease is None else '.'.join(self.prerelease)
         build = '' if self.build is None else '.'.join(self.build)
         return {
+            'version': str(self),
             'major': major,
             'minor': minor,
             'patch': patch,

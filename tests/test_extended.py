@@ -98,6 +98,7 @@ class ParsingTestCase(unittest.TestCase):
     def test_to_dict(self):
         v = Version('v01.2.3.04-dbg!ch=beta')
         self.assertEqual(v.to_dict(), {
+            'version': 'v01.2.3.04-dbg!ch=beta',
             'major': '01', 'minor': '2', 'patch': '3',
             'patches': ('04',), 'patches_str': '04',
             'prerelease': 'dbg', 'build': '',
@@ -109,12 +110,15 @@ class ParsingTestCase(unittest.TestCase):
 
         v = Version(major=1, minor=2, patch=3)
         self.assertEqual(v.to_dict(), {
+            'version': '1.2.3',
             'major': '1', 'minor': '2', 'patch': '3',
             'patches': (), 'patches_str': '',
             'prerelease': '', 'build': '',
             'flags': {}, 'flags_str': [],
             'prefix': '',
         })
+        # 'version' is the full string, as rendered by str(v)
+        self.assertEqual(v.to_dict()['version'], str(v))
         # multi-identifier prerelease/build are joined by '.'
         v = Version('1.2.3-rc.1+b.2')
         self.assertEqual(v.to_dict()['prerelease'], 'rc.1')
