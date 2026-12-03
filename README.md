@@ -53,6 +53,9 @@ semverex.validate('anything at all')        # True
   `'rc1-pre0+build2'`).
 - `Version.coerce(s)` is a wrapper around the constructor (accepts any
   string, returns a new `Version`).
+- `Version.from_dict(d)` builds a `Version` from a dict whose keys are
+  `major`, `minor`, `patch` and `extra_str` (missing keys default to `0` /
+  `''`; unknown keys are ignored).
 - Ordering compares the numeric core `(major, minor, patch)` (missing
   components count as `0`), then `extra` lexicographically as plain
   strings. `next_major()`/`next_minor()`/`next_patch()`/`truncate()` only

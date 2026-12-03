@@ -40,7 +40,9 @@ version parsing and npm-style matching. Any version string is accepted.
   constructor wrapper (accepts any string, returns a new `Version`).
   **`to_extra_str()`** returns the verbatim extras fragment after the
   numeric core, without prefix/flags (`'1.2.3rc1-pre0+build2'` ->
-  `'rc1-pre0+build2'`).
+  `'rc1-pre0+build2'`). **`Version.from_dict(d)`** (static) builds a
+  `Version` from dict keys `major`/`minor`/`patch`/`extra_str` (missing
+  keys default to `0`/`''`, unknown keys ignored).
 - **`NpmSpec`** (copied/adapted from semver's NpmSpec): `^`, `~`, `=`, `<`,
   `<=`, `>`, `>=`, `x`/`X`/`*`, hyphen ranges, `||`. `match()` considers
   **only major, minor and patch** (extra/prefix/flags ignored).

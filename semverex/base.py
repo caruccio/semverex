@@ -200,6 +200,25 @@ class Version(object):
         """
         return cls(version_string)
 
+    @staticmethod
+    def from_dict(version_dict):
+        """Build a :class:`Version` from a dict of components.
+
+        The recognized keys are ``major``, ``minor``, ``patch`` and
+        ``extra_str``; missing (or empty) core keys default to ``0`` and
+        ``extra_str`` defaults to ``''``. Unknown keys are ignored.
+        ``extra_str`` is the verbatim extra fragment, as returned by
+        :meth:`to_extra_str` (separators included).
+        """
+        major = version_dict.get('major') or 0
+        minor = version_dict.get('minor') or 0
+        patch = version_dict.get('patch') or 0
+        extra_str = version_dict.get('extra_str') or ''
+        version = '%s.%s.%s' % (major, minor, patch)
+        if extra_str:
+            version += extra_str
+        return Version(version)
+
     # ------------------------------------------------------------------
     # Bumping and truncation
     # ------------------------------------------------------------------

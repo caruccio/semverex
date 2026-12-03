@@ -282,6 +282,29 @@ class BumpTruncateTestCase(unittest.TestCase):
     def test_next_drops_extra_and_flags(self):
         self.assertEqual(str(Version('v1.2.3_plus_git!x').next_minor()), '1.3.0')
 
+    def test_from_dict(self):
+        v = Version.from_dict({
+            'major': '1', 'minor': '2', 'patch': '3',
+            'extra_str': 'rc1-pre0+build2'})
+        self.assertEqual(str(v), '1.2.3rc1-pre0+build2')
+        self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
+        self.assertEqual(v.extra, ['rc1', 'pre0', 'build2'])
+
+        # roundtrip through to_extra_str()
+        orig = Version('1.2.3rc1-pre0+build2')
+        v = Version.from_dict({
+            'major': orig.major, 'minor': orig.minor, 'patch': orig.patch,
+            'extra_str': orig.to_extra_str()})
+        self.assertEqual(v, orig)
+
+        # missing keys default to 0 / ''; unknown keys are ignored
+        v = Version.from_dict({})
+        self.assertEqual(str(v), '0.0.0')
+        v = Version.from_dict({'major': 1, 'minor': 2})
+        self.assertEqual(str(v), '1.2.0')
+        v = Version.from_dict({'major': '1', 'patch': '3', 'junk': 'x'})
+        self.assertEqual(str(v), '1.0.3')
+
     def test_coerce_is_constructor_wrapper(self):
         v = Version.coerce('v0.5.0rc1')
         self.assertIsInstance(v, Version)
@@ -383,6 +406,14 @@ class NpmSpecTestCase(unittest.TestCase):
     def test_parse_classmethod(self):
         spec = NpmSpec.parse('~1.2.3')
         self.assertTrue(spec.match(Version('1.2.9')))
+
+    def test_str_returns_input_expression(self):
+        for s in ['~1.2', '>=1.2.3 <2.0.0', '1.2.3 - 2.0.0',
+                  '>=1.2.3 || <1.0.0', '1.2.x', '^0.2.3']:
+            self.assertEqual(str(NpmSpec(s)), s, msg=s)
+            # f-strings / format() use the same rendering
+            self.assertEqual(f'{NpmSpec(s)}', s, msg=s)
+            self.assertEqual(format(NpmSpec(s)), s, msg=s)
 
 
 class HelpersTestCase(unittest.TestCase):
