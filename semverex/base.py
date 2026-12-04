@@ -272,6 +272,12 @@ class Version(object):
         """
         return self._extras_fragment
 
+    @property
+    def extra(self):
+        """The original fragment of the version after the numeric core."""
+        return self.to_extra()
+
+
     @classmethod
     def coerce(cls, version_string, partial=False):
         """Return a :class:`Version` for an arbitrary version string.
