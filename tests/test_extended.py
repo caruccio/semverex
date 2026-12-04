@@ -17,28 +17,28 @@ class ParsingTestCase(unittest.TestCase):
     def test_parse_fields(self):
         v = Version('1.2.3')
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
-        self.assertEqual(v.extra, [])
+        self.assertEqual(v.extras, [])
         self.assertEqual(v.prefix, '')
 
     def test_components_are_strings(self):
         v = Version('1.2.3.4.5')
         for attr in ('major', 'minor', 'patch'):
             self.assertIsInstance(getattr(v, attr), str)
-        for item in v.extra:
+        for item in v.extras:
             self.assertIsInstance(item, str)
 
     def test_extra_components(self):
         v = Version('1.2.3.4.5-dbg.1')
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
-        self.assertEqual(v.extra, ['4', '5', 'dbg', '1'])
+        self.assertEqual(v.extras, ['4', '5', 'dbg', '1'])
 
     def test_plus_splits_extras(self):
         v = Version('1.2.3+build.7')
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
-        self.assertEqual(v.extra, ['build', '7'])
+        self.assertEqual(v.extras, ['build', '7'])
         v = Version('v1.2.3+alpha.1.2-dbg')
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
-        self.assertEqual(v.extra, ['alpha', '1', '2', 'dbg'])
+        self.assertEqual(v.extras, ['alpha', '1', '2', 'dbg'])
 
     def test_missing_components_are_empty_strings(self):
         v = Version('1')
@@ -47,29 +47,29 @@ class ParsingTestCase(unittest.TestCase):
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', ''))
         v = Version('')
         self.assertEqual((v.major, v.minor, v.patch), ('', '', ''))
-        self.assertEqual(v.extra, [])
+        self.assertEqual(v.extras, [])
 
     def test_underscore_words_are_extra(self):
         v = Version('v3.2.0_plus_git')
         self.assertEqual((v.major, v.minor, v.patch), ('3', '2', '0'))
-        self.assertEqual(v.extra, ['plus_git'])
+        self.assertEqual(v.extras, ['plus_git'])
         self.assertEqual(v.prefix, 'v')
 
     def test_attached_letter_suffixes_are_split(self):
         v = Version('v0.5.0rc1')
         self.assertEqual((v.major, v.minor, v.patch), ('0', '5', '0'))
-        self.assertEqual(v.extra, ['rc1'])
+        self.assertEqual(v.extras, ['rc1'])
 
         v = Version('0.1.0beta2')
-        self.assertEqual((v.patch, v.extra), ('0', ['beta2']))
+        self.assertEqual((v.patch, v.extras), ('0', ['beta2']))
 
         v = Version('v4.1rc24')
-        self.assertEqual((v.major, v.minor, v.patch, v.extra),
+        self.assertEqual((v.major, v.minor, v.patch, v.extras),
                          ('4', '1', '', ['rc24']))
 
         # Once the core is full, segments are kept whole.
         v = Version('1.2.3.4rc')
-        self.assertEqual(v.extra, ['4rc'])
+        self.assertEqual(v.extras, ['4rc'])
 
     def test_prefix_accepts_any_chars(self):
         self.assertEqual(Version('t1.2.3').prefix, 't')
@@ -82,12 +82,12 @@ class ParsingTestCase(unittest.TestCase):
     def test_leading_zeroes_kept_as_strings(self):
         v = Version('01.02.03.04')
         self.assertEqual((v.major, v.minor, v.patch), ('01', '02', '03'))
-        self.assertEqual(v.extra, ['04'])
+        self.assertEqual(v.extras, ['04'])
 
     def test_only_first_three_numerics_are_core(self):
         v = Version('1.2.foo.3')
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
-        self.assertEqual(v.extra, ['foo'])
+        self.assertEqual(v.extras, ['foo'])
 
     def test_str_returns_original(self):
         for s in ['1.2.3', 'v3.2.0_plus_git', '01.02.03.04', '1.2.3.4.5-dbg.1',
@@ -133,7 +133,7 @@ class RealWorldVersionsTestCase(unittest.TestCase):
         for s, core, extra, prefix in self.CASES:
             v = Version(s)
             self.assertEqual((v.major, v.minor, v.patch), core, msg=s)
-            self.assertEqual(v.extra, extra, msg=s)
+            self.assertEqual(v.extras, extra, msg=s)
             self.assertEqual(v.prefix, prefix, msg=s)
 
 
@@ -176,7 +176,8 @@ class AccessorsTestCase(unittest.TestCase):
         self.assertEqual(v.to_dict(), {
             'version': 'v01.2.3.04-dbg!ch=beta',
             'major': '01', 'minor': '2', 'patch': '3',
-            'extra': ['04', 'dbg'],
+            'extras': ['04', 'dbg'],
+            'extra': '.04-dbg',
             'prefix': 'v',
             'flags': {'ch': 'beta'},
             'flags_str': ['ch=beta'],
@@ -186,14 +187,15 @@ class AccessorsTestCase(unittest.TestCase):
         self.assertEqual(v.to_dict()['major'], '1')
         self.assertEqual(v.to_dict()['minor'], '')
         self.assertEqual(v.to_dict()['patch'], '')
-        self.assertEqual(v.to_dict()['extra'], [])
+        self.assertEqual(v.to_dict()['extras'], [])
+        self.assertEqual(v.to_dict()['extra'], '')
 
     def test_to_dict_int(self):
         v = Version('v01.2.3.04')
         self.assertEqual(v.to_dict_int()['major'], 1)
         self.assertEqual(v.to_dict_int()['minor'], 2)
         self.assertEqual(v.to_dict_int()['patch'], 3)
-        self.assertEqual(v.to_dict_int()['extra'], ['04'])
+        self.assertEqual(v.to_dict_int()['extras'], ['04'])
         self.assertEqual(v.to_dict_int()['prefix'], 'v')
 
         v = Version('1.2')
@@ -205,18 +207,18 @@ class AccessorsTestCase(unittest.TestCase):
         d['flags']['x'] = 99
         self.assertEqual(v.flags, {'x': '1'})
 
-    def test_to_extra_str(self):
+    def test_to_extra(self):
         self.assertEqual(
-            Version('1.2.3rc1-pre0+build2').to_extra_str(),
+            Version('1.2.3rc1-pre0+build2').to_extra(),
             'rc1-pre0+build2')
-        self.assertEqual(Version('1.2.3').to_extra_str(), '')
-        self.assertEqual(Version('1.2.3-rc1+build').to_extra_str(), '-rc1+build')
-        self.assertEqual(Version('1.2.3.4.5-dbg.1').to_extra_str(), '.4.5-dbg.1')
-        self.assertEqual(Version('v3.2.0_plus_git').to_extra_str(), '_plus_git')
-        self.assertEqual(Version('v4.1rc24').to_extra_str(), 'rc24')
-        self.assertEqual(Version('pre1.2.3rc1').to_extra_str(), 'rc1')
+        self.assertEqual(Version('1.2.3').to_extra(), '')
+        self.assertEqual(Version('1.2.3-rc1+build').to_extra(), '-rc1+build')
+        self.assertEqual(Version('1.2.3.4.5-dbg.1').to_extra(), '.4.5-dbg.1')
+        self.assertEqual(Version('v3.2.0_plus_git').to_extra(), '_plus_git')
+        self.assertEqual(Version('v4.1rc24').to_extra(), 'rc24')
+        self.assertEqual(Version('pre1.2.3rc1').to_extra(), 'rc1')
         # flags are not part of the extra fragment
-        self.assertEqual(Version('1.2.3rc1!x=1').to_extra_str(), 'rc1')
+        self.assertEqual(Version('1.2.3rc1!x=1').to_extra(), 'rc1')
 
 
 class OrderingTestCase(unittest.TestCase):
@@ -266,6 +268,32 @@ class OrderingTestCase(unittest.TestCase):
         self.assertEqual(compare('1.2.3', '1.2.3'), 0)
         self.assertEqual(compare(Version('1.2.3'), 'v1.2.3'), 0)
 
+    def test_precedence_key(self):
+        from semverex.base import AlphaIdentifier, MaxIdentifier, NumericIdentifier
+
+        self.assertEqual(
+            Version('1.2.3').precedence_key, (1, 2, 3, (MaxIdentifier(),)))
+        self.assertEqual(
+            Version('1.2.3-rc.1').precedence_key,
+            (1, 2, 3, (AlphaIdentifier('rc'), NumericIdentifier(1))))
+        self.assertEqual(Version('1.2.3.4').precedence_key,
+                         (1, 2, 3, (NumericIdentifier(4),)))
+        self.assertEqual(Version('1').precedence_key,
+                         (1, 0, 0, (MaxIdentifier(),)))
+
+        # numeric extras compare numerically, not lexicographically
+        self.assertLess(Version('1.2.3.5').precedence_key,
+                        Version('1.2.3.10').precedence_key)
+        # a bare release sorts after versions with extras (semver rule)
+        self.assertLess(Version('1.2.3-rc').precedence_key,
+                        Version('1.2.3').precedence_key)
+        # usable with sorted()
+        versions = [Version(s) for s in
+                    ['1.2.3', '1.2.3-rc.10', '1.2.4', '1.2.3-rc.2']]
+        self.assertEqual(
+            [str(v) for v in sorted(versions, key=lambda v: v.precedence_key)],
+            ['1.2.3-rc.2', '1.2.3-rc.10', '1.2.3', '1.2.4'])
+
 
 class BumpTruncateTestCase(unittest.TestCase):
     def test_next_major(self):
@@ -285,16 +313,16 @@ class BumpTruncateTestCase(unittest.TestCase):
     def test_from_dict(self):
         v = Version.from_dict({
             'major': '1', 'minor': '2', 'patch': '3',
-            'extra_str': 'rc1-pre0+build2'})
+            'extra': 'rc1-pre0+build2'})
         self.assertEqual(str(v), '1.2.3rc1-pre0+build2')
         self.assertEqual((v.major, v.minor, v.patch), ('1', '2', '3'))
-        self.assertEqual(v.extra, ['rc1', 'pre0', 'build2'])
+        self.assertEqual(v.extras, ['rc1', 'pre0', 'build2'])
 
-        # roundtrip through to_extra_str()
+        # roundtrip through to_extra()
         orig = Version('1.2.3rc1-pre0+build2')
         v = Version.from_dict({
             'major': orig.major, 'minor': orig.minor, 'patch': orig.patch,
-            'extra_str': orig.to_extra_str()})
+            'extra': orig.to_extra()})
         self.assertEqual(v, orig)
 
         # missing keys default to 0 / ''; unknown keys are ignored
@@ -309,7 +337,7 @@ class BumpTruncateTestCase(unittest.TestCase):
         v = Version.coerce('v0.5.0rc1')
         self.assertIsInstance(v, Version)
         self.assertEqual(str(v), 'v0.5.0rc1')
-        self.assertEqual((v.major, v.minor, v.patch, v.extra),
+        self.assertEqual((v.major, v.minor, v.patch, v.extras),
                          ('0', '5', '0', ['rc1']))
         # returns a new object every time
         self.assertIsNot(Version.coerce('1.2.3'), Version.coerce('1.2.3'))

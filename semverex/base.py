@@ -20,6 +20,86 @@ _PREFIX_RE = re.compile(r'^[^0-9]*')
 _SEGMENT_RE = re.compile(r'[^.+-]+')
 
 
+class MaxIdentifier(object):
+    """Marker used in precedence keys for versions without extras.
+
+    It sorts after every other identifier (a bare release comes after
+    prerelease-like versions), as in python-semanticversion.
+    """
+    __slots__ = []
+
+    def __repr__(self):
+        return 'MaxIdentifier()'
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__)
+
+    def __hash__(self):
+        return hash(self.__class__)
+
+
+@functools.total_ordering
+class NumericIdentifier(object):
+    """Numeric part of a precedence key; compares numerically."""
+
+    __slots__ = ['value']
+
+    def __init__(self, value):
+        self.value = int(value)
+
+    def __repr__(self):
+        return 'NumericIdentifier(%r)' % self.value
+
+    def __eq__(self, other):
+        if isinstance(other, NumericIdentifier):
+            return self.value == other.value
+        return NotImplemented
+
+    def __hash__(self):
+        return hash((self.__class__, self.value))
+
+    def __lt__(self, other):
+        if isinstance(other, MaxIdentifier):
+            return True
+        elif isinstance(other, AlphaIdentifier):
+            return True
+        elif isinstance(other, NumericIdentifier):
+            return self.value < other.value
+        else:
+            return NotImplemented
+
+
+@functools.total_ordering
+class AlphaIdentifier(object):
+    """Alphanumeric part of a precedence key; compares as a string."""
+
+    __slots__ = ['value']
+
+    def __init__(self, value):
+        self.value = value.encode('ascii')
+
+    def __repr__(self):
+        return 'AlphaIdentifier(%r)' % self.value
+
+    def __eq__(self, other):
+        if isinstance(other, AlphaIdentifier):
+            return self.value == other.value
+        return NotImplemented
+
+    def __hash__(self):
+        return hash((self.__class__, self.value))
+
+    def __lt__(self, other):
+        if isinstance(other, MaxIdentifier):
+            return True
+        elif isinstance(other, NumericIdentifier):
+            return False
+        elif isinstance(other, AlphaIdentifier):
+            return self.value < other.value
+        else:
+            return NotImplemented
+
+
 def _split_flags(version_string):
     """Extract trailing ``!name[=value]`` sections.
 
@@ -45,11 +125,11 @@ class Version(object):
 
     The version string is split on ``.``, ``-`` and ``+``. The first three
     components that cast to ``int`` are ``major``, ``minor`` and ``patch``;
-    everything else is ``extra``. Letters attached to a numeric component
-    are split off into ``extra`` as well (``v0.5.0rc1`` ->
-    ``major='0'``, ``minor='5'``, ``patch='0'``, ``extra=['rc1']``), as are
+    everything else is ``extras``. Letters attached to a numeric component
+    are split off into ``extras`` as well (``v0.5.0rc1`` ->
+    ``major='0'``, ``minor='5'``, ``patch='0'``, ``extras=['rc1']``), as are
     words prefixed and separated with ``_`` (``v3.2.0_plus_git`` ->
-    ``major='3'``, ``minor='2'``, ``patch='0'``, ``extra=['plus_git']``).
+    ``major='3'``, ``minor='2'``, ``patch='0'``, ``extras=['plus_git']``).
 
     All components are stored as strings, keeping their original spelling
     (leading zeroes included). ``str()`` returns the original string.
@@ -57,7 +137,7 @@ class Version(object):
     Attributes:
         major, minor, patch (str): the first three int-castable components
             (``''`` when absent).
-        extra (list of str): everything else, in order.
+        extras (list of str): everything else, in order.
         prefix (str): the leading non-digit characters (``'v'``, ``'pre'``,
             ...); ``''`` when the version starts with a digit.
         flags (dict): trailing ``!name[=value]`` sections (last occurrence
@@ -78,7 +158,7 @@ class Version(object):
         rest = version[len(self.prefix):]
 
         core = []
-        extra = []
+        extras = []
         core_end = 0  # offset in `rest` where the numeric core ends
         for match in _SEGMENT_RE.finditer(rest):
             segment = match.group(0)
@@ -92,24 +172,24 @@ class Version(object):
                     attached = _LETTER_SUFFIX_RE.match(first)
                     if attached is not None:
                         core_part = attached.group(1)
-                        extra.append(attached.group(2))
+                        extras.append(attached.group(2))
                 if core_part is not None:
                     core.append(core_part)
                     core_end = match.start() + len(core_part)
                     if underscore_suffix:
                         # Words prefixed and separated with '_' after a
                         # numeric component are extra (kept as one item).
-                        extra.append(underscore_suffix)
+                        extras.append(underscore_suffix)
                     continue
-            extra.append(segment)
+            extras.append(segment)
 
         self.major = core[0] if len(core) > 0 else ''
         self.minor = core[1] if len(core) > 1 else ''
         self.patch = core[2] if len(core) > 2 else ''
-        self.extra = extra
+        self.extras = extras
         # The verbatim fragment of the original string after the numeric
         # core (separators included), without prefix and flags.
-        self._extra_fragment = rest[core_end:]
+        self._extras_fragment = rest[core_end:]
 
     # ------------------------------------------------------------------
     # Flags
@@ -157,15 +237,17 @@ class Version(object):
 
         ``version`` is the full original string; ``major``, ``minor`` and
         ``patch`` are the numeric components as strings (``''`` when
-        absent); ``extra`` is the list of extra strings; ``prefix`` is the
-        version prefix; ``flags``/``flags_str`` expose the flags.
+        absent); ``extras`` is the list of extra strings; ``extra`` is
+        the verbatim extra fragment (as :meth:`to_extra`); ``prefix``
+        is the version prefix; ``flags``/``flags_str`` expose the flags.
         """
         return {
             'version': str(self),
             'major': self.major,
             'minor': self.minor,
             'patch': self.patch,
-            'extra': list(self.extra),
+            'extras': list(self.extras),
+            'extra': self.to_extra(),
             'prefix': self.prefix,
             'flags': self.flags,
             'flags_str': self.flags_str,
@@ -180,15 +262,15 @@ class Version(object):
         result['patch'] = int(self.patch) if self.patch else 0
         return result
 
-    def to_extra_str(self):
+    def to_extra(self):
         """The original fragment of the version after the numeric core.
 
-        It is the verbatim substring that produced ``extra`` (separators
+        It is the verbatim substring that produced ``extras`` (separators
         included), without prefix and flags:
-        ``Version('1.2.3rc1-pre0+build2').to_extra_str()`` returns
+        ``Version('1.2.3rc1-pre0+build2').to_extra()`` returns
         ``'rc1-pre0+build2'``; it is ``''`` when there are no extras.
         """
-        return self._extra_fragment
+        return self._extras_fragment
 
     @classmethod
     def coerce(cls, version_string, partial=False):
@@ -205,18 +287,18 @@ class Version(object):
         """Build a :class:`Version` from a dict of components.
 
         The recognized keys are ``major``, ``minor``, ``patch`` and
-        ``extra_str``; missing (or empty) core keys default to ``0`` and
-        ``extra_str`` defaults to ``''``. Unknown keys are ignored.
-        ``extra_str`` is the verbatim extra fragment, as returned by
-        :meth:`to_extra_str` (separators included).
+        ``extra``; missing (or empty) core keys default to ``0`` and
+        ``extra`` defaults to ``''``. Unknown keys are ignored.
+        ``extra`` is the verbatim extra fragment, as returned by
+        :meth:`to_extra` (separators included).
         """
         major = version_dict.get('major') or 0
         minor = version_dict.get('minor') or 0
         patch = version_dict.get('patch') or 0
-        extra_str = version_dict.get('extra') or version_dict.get('extra_str') or ''
+        extra = version_dict.get('extras') or version_dict.get('extra') or ''
         version = '%s.%s.%s' % (major, minor, patch)
-        if extra_str:
-            version += extra_str
+        if extra:
+            version += extra
         return Version(version)
 
     # ------------------------------------------------------------------
@@ -262,15 +344,61 @@ class Version(object):
     def __eq__(self, other):
         if not isinstance(other, Version):
             return NotImplemented
-        return self._core() == other._core() and self.extra == other.extra
+        return self._core() == other._core() and self.extras == other.extras
 
     def __lt__(self, other):
         if not isinstance(other, Version):
             return NotImplemented
-        return (self._core(), tuple(self.extra)) < (other._core(), tuple(other.extra))
+        return (self._core(), tuple(self.extras)) < (other._core(), tuple(other.extras))
 
     def __hash__(self):
-        return hash((self._core(), tuple(self.extra)))
+        return hash((self._core(), tuple(self.extras)))
+
+    # ------------------------------------------------------------------
+    # Precedence key
+    # ------------------------------------------------------------------
+
+    def _build_precedence_key(self):
+        """Build the precedence key, as in python-semanticversion.
+
+        ``extras`` takes the place of both prerelease and build: numeric
+        items become ``NumericIdentifier`` (numerical comparison), the
+        others ``AlphaIdentifier`` (string comparison). An empty ``extras``
+        yields ``(MaxIdentifier(),)``, so a bare release sorts after
+        versions with extras.
+        """
+        if self.extras:
+            extras_key = tuple(
+                NumericIdentifier(part) if part.isdigit() else AlphaIdentifier(part)
+                for part in self.extras
+            )
+        else:
+            extras_key = (
+                MaxIdentifier(),
+            )
+        return self._core() + (extras_key,)
+
+    @property
+    def _cmp_precedence_key(self):
+        """Precedence key used for comparisons (upstream naming)."""
+        return self._build_precedence_key()
+
+    @property
+    def _sort_precedence_key(self):
+        """Precedence key used for sorting (upstream naming)."""
+        return self._build_precedence_key()
+
+    @property
+    def precedence_key(self):
+        """A key for ordering versions in their natural order, as in
+        python-semanticversion: ``(major, minor, patch, extras_key)``.
+
+        ``extras_key`` is a tuple of ``NumericIdentifier``/``AlphaIdentifier``
+        objects built from ``extras``; an empty ``extras`` yields
+        ``(MaxIdentifier(),)``. Use it as ``sorted(versions,
+        key=lambda v: v.precedence_key)``.
+        """
+        return self._sort_precedence_key
 
 
 # ----------------------------------------------------------------------
@@ -291,7 +419,7 @@ class NpmSpec(object):
 
     Adapted from ``semantic_version.NpmSpec`` (BSD-2-Clause). Matching
     considers only the ``(major, minor, patch)`` values of a version;
-    ``extra``, prefix and flags are ignored. Supports ``^``, ``~``, ``=``,
+    ``extras``, prefix and flags are ignored. Supports ``^``, ``~``, ``=``,
     ``<``, ``<=``, ``>``, ``>=``, ``x``/``X``/``*`` wildcards, hyphen ranges
     (``1.2.3 - 2.0.0``), space-separated clauses and ``||`` alternatives.
     """
@@ -478,7 +606,7 @@ class NpmSpec(object):
 def compare(v1, v2):
     """Compare two versions (strings or :class:`Version` objects).
 
-    Returns -1, 0 or 1. Only the numeric components and ``extra`` matter;
+    Returns -1, 0 or 1. Only the numeric components and ``extras`` matter;
     prefix and flags are ignored.
     """
     a = v1 if isinstance(v1, Version) else Version(v1)

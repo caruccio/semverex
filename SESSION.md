@@ -19,13 +19,13 @@ version parsing and npm-style matching. Any version string is accepted.
   Accepts **any** string.
 - **Parsing**: the string is split on `.`, `-` and `+`; the **first three
   components that cast to `int`** are `major`, `minor` and `patch`; the
-  rest is `extra`. All components are stored **as strings** (leading zeroes
+  rest is `extras`. All components are stored **as strings** (leading zeroes
   preserved); missing components are `''`.
-- **Attached letters** split off into `extra` (`v0.5.0rc1` ->
-  `patch='0'`, `extra=['rc1']`; `v4.1rc24` -> `minor='1'`, `extra=['rc24']`).
-  Once the core is full, segments stay whole (`1.2.3.4rc` -> `extra=['4rc']`).
+- **Attached letters** split off into `extras` (`v0.5.0rc1` ->
+  `patch='0'`, `extras=['rc1']`; `v4.1rc24` -> `minor='1'`, `extras=['rc24']`).
+  Once the core is full, segments stay whole (`1.2.3.4rc` -> `extras=['4rc']`).
 - **`_` extras**: after the patch, words prefixed and separated with `_`
-  are extra (`v3.2.0_plus_git` -> `extra=['plus_git']`, one item, `_`
+  are extra (`v3.2.0_plus_git` -> `extras=['plus_git']`, one item, `_`
   kept). `str()` returns the original string verbatim.
 - **Prefix**: leading non-digit run, any chars (`v`, `pre`, `t`, `V`, ...).
 - **Flags**: trailing `!name[=value]` sections; `v.flags` (dict, last wins),
@@ -34,14 +34,19 @@ version parsing and npm-style matching. Any version string is accepted.
   to major/minor/patch and return plain core versions (no extra/prefix/
   flags).
 - **Comparison**: core `(major, minor, patch)` as ints (missing = 0), then
-  `extra` lexicographically (strings); prefix/flags cosmetic.
-- **`to_dict()`** returns string values; **`to_dict_int()`** returns ints
-  for major/minor/patch (`0` when absent). **`coerce()`** is just a
-  constructor wrapper (accepts any string, returns a new `Version`).
-  **`to_extra_str()`** returns the verbatim extras fragment after the
+  `extras` lexicographically (strings); prefix/flags cosmetic.
+- **`precedence_key`** property (upstream-style): `(major, minor, patch,
+  extras_key)` with `NumericIdentifier`/`AlphaIdentifier` for `extras` items
+  and `(MaxIdentifier(),)` when `extras` is empty (bare release sorts after
+  extras); for `sorted(..., key=lambda v: v.precedence_key)`.
+- **`to_dict()`** returns string values, including `extra` (verbatim
+  fragment); **`to_dict_int()`** returns ints for major/minor/patch (`0`
+  when absent). **`coerce()`** is just a constructor wrapper (accepts any
+  string, returns a new `Version`).
+  **`to_extra()`** returns the verbatim extras fragment after the
   numeric core, without prefix/flags (`'1.2.3rc1-pre0+build2'` ->
   `'rc1-pre0+build2'`). **`Version.from_dict(d)`** (static) builds a
-  `Version` from dict keys `major`/`minor`/`patch`/`extra_str` (missing
+  `Version` from dict keys `major`/`minor`/`patch`/`extra` (missing
   keys default to `0`/`''`, unknown keys ignored).
 - **`NpmSpec`** (copied/adapted from semver's NpmSpec): `^`, `~`, `=`, `<`,
   `<=`, `>`, `>=`, `x`/`X`/`*`, hyphen ranges, `||`. `match()` considers
