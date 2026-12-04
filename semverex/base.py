@@ -62,7 +62,7 @@ class NumericIdentifier(object):
         if isinstance(other, MaxIdentifier):
             return True
         elif isinstance(other, AlphaIdentifier):
-            return True
+            return False # NumericIdentifier takes precedence over AlphaIdentifier (ex: 1.2.3.4 > 1.2.3-alpha0)
         elif isinstance(other, NumericIdentifier):
             return self.value < other.value
         else:
@@ -93,7 +93,7 @@ class AlphaIdentifier(object):
         if isinstance(other, MaxIdentifier):
             return True
         elif isinstance(other, NumericIdentifier):
-            return False
+            return True # NumericIdentifier takes precedence over AlphaIdentifier (ex: 1.2.3.4 > 1.2.3-alpha0)
         elif isinstance(other, AlphaIdentifier):
             return self.value < other.value
         else:
