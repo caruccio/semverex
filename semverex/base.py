@@ -213,7 +213,7 @@ class Version(object):
         major = version_dict.get('major') or 0
         minor = version_dict.get('minor') or 0
         patch = version_dict.get('patch') or 0
-        extra_str = version_dict.get('extra_str') or ''
+        extra_str = version_dict.get('extra') or version_dict.get('extra_str') or ''
         version = '%s.%s.%s' % (major, minor, patch)
         if extra_str:
             version += extra_str
